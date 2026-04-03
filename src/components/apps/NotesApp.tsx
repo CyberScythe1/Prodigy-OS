@@ -13,6 +13,17 @@ export default function NotesApp() {
   const [view, setView] = useState<'folders' | 'notes' | 'editor'>('folders');
   const [isMobile, setIsMobile] = useState(false);
   const [newTopicName, setNewTopicName] = useState('');
+  const [newNoteName, setNewNoteName] = useState('');
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  
+  // Custom Confirmation States replacing problematic window.confirm
+  const [confirmDeleteNoteId, setConfirmDeleteNoteId] = useState<string | null>(null);
+  const [confirmDeleteFolderId, setConfirmDeleteFolderId] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(null), 3000);
+  };
 
   const selectedNote = notes.find(n => n.id === selectedNoteId);
 
@@ -53,8 +64,9 @@ export default function NotesApp() {
   };
 
   const handleAddNote = () => {
-    if (selectedTopicId && user) {
-      addNote(user.uid, selectedTopicId, 'New Note');
+    if (selectedTopicId && user && newNoteName.trim()) {
+      addNote(user.uid, selectedTopicId, newNoteName.trim());
+      setNewNoteName('');
     }
   };
 
@@ -80,35 +92,47 @@ export default function NotesApp() {
         >
           <div className="p-4 border-b border-white/10 bg-white/5">
             <h2 className="text-lg font-bold mb-4">Folders</h2>
-            <div className="flex gap-2">
+            <div className="flex gap-2 items-center">
               <input
                 type="text"
                 placeholder="New Folder..."
                 value={newTopicName}
                 onChange={(e) => setNewTopicName(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleAddTopic()}
-                className="flex-1 bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-shadow"
+                className="flex-1 h-10 min-w-0 bg-black/40 border border-white/10 rounded-lg px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-shadow"
               />
               <button 
                 onClick={handleAddTopic} 
                 disabled={!newTopicName.trim()}
-                className="bg-blue-600 hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed text-white px-3 py-2 rounded-lg text-lg font-bold transition-colors"
+                className="h-10 w-10 shrink-0 aspect-square flex items-center justify-center bg-blue-600 hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg transition-colors"
+                title="Create Folder"
               >
-                +
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
+                </svg>
               </button>
             </div>
             {selectedTopicId && (
               <button
                 onClick={() => {
-                  if (confirm('Delete folder and all notes?')) {
+                  if (confirmDeleteFolderId === selectedTopicId) {
                     deleteTopic(selectedTopicId);
                     setSelectedTopicId(null);
                     setSelectedNoteId(null);
+                    setConfirmDeleteFolderId(null);
+                    showToast('Folder deleted successfully!');
+                  } else {
+                    setConfirmDeleteFolderId(selectedTopicId);
+                    setTimeout(() => setConfirmDeleteFolderId(null), 3000);
                   }
                 }}
-                className="w-full mt-3 text-sm text-red-400 hover:bg-red-500/10 py-2 rounded-lg transition-colors border border-red-500/20"
+                className={`w-full mt-3 text-sm py-2 rounded-lg transition-colors border ${
+                  confirmDeleteFolderId === selectedTopicId 
+                    ? 'bg-red-600/80 text-white border-red-500 font-bold' 
+                    : 'text-red-400 hover:bg-red-500/10 border-red-500/20'
+                }`}
               >
-                Delete Selected Folder
+                {confirmDeleteFolderId === selectedTopicId ? 'Click Again to Confirm' : 'Delete Selected Folder'}
               </button>
             )}
           </div>
@@ -139,8 +163,8 @@ export default function NotesApp() {
           initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }}
           className={`${isMobile ? 'w-full' : 'w-72'} h-full flex flex-col bg-white/5 border border-white/10 rounded-2xl backdrop-blur-xl overflow-hidden shadow-2xl shrink-0`}
         >
-          <div className="p-4 border-b border-white/10 bg-white/5 flex items-center justify-between">
-            <div className="flex items-center gap-3">
+          <div className="p-4 border-b border-white/10 bg-white/5">
+            <div className="flex items-center gap-3 mb-4">
               {isMobile && (
                 <button onClick={handleBack} className="p-2 hover:bg-white/10 rounded-lg transition-colors text-gray-400">
                   ←
@@ -150,16 +174,29 @@ export default function NotesApp() {
                 {selectedTopicId ? topics.find(t => t.id === selectedTopicId)?.name : 'Notes'}
               </h2>
             </div>
+            
+            {/* New Note Creation Field */}
             {selectedTopicId && (
-              <button
-                onClick={handleAddNote}
-                className="bg-blue-600 hover:bg-blue-500 text-white p-2 rounded-lg transition-colors flex items-center justify-center shadow-lg shadow-blue-500/20"
-                title="New Note"
-              >
-                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                </svg>
-              </button>
+              <div className="flex gap-2 items-center">
+                <input
+                  type="text"
+                  placeholder="New Note Title..."
+                  value={newNoteName}
+                  onChange={(e) => setNewNoteName(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleAddNote()}
+                  className="flex-1 h-10 min-w-0 bg-black/40 border border-white/10 rounded-lg px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-shadow"
+                />
+                <button
+                  onClick={handleAddNote}
+                  disabled={!newNoteName.trim()}
+                  className="h-10 w-10 shrink-0 aspect-square flex items-center justify-center bg-blue-600 hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg transition-colors shadow-lg shadow-blue-500/20"
+                  title="Create Note"
+                >
+                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
+                  </svg>
+                </button>
+              </div>
             )}
           </div>
           
@@ -225,18 +262,31 @@ export default function NotesApp() {
                 />
                 <button 
                   onClick={() => {
-                    if (confirm('Delete this note?')) {
+                    if (confirmDeleteNoteId === selectedNote.id) {
                       deleteNote(selectedNote.id);
                       setSelectedNoteId(null);
+                      setConfirmDeleteNoteId(null);
                       if (isMobile) setView('notes');
+                      showToast('Note deleted successfully!');
+                    } else {
+                      setConfirmDeleteNoteId(selectedNote.id);
+                      setTimeout(() => setConfirmDeleteNoteId(null), 3000);
                     }
                   }}
-                  className="p-2 text-gray-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors shrink-0"
+                  className={`p-2 rounded-lg transition-colors shrink-0 flex items-center justify-center ${
+                    confirmDeleteNoteId === selectedNote.id 
+                      ? 'bg-red-500 hover:bg-red-600 text-white' 
+                      : 'text-gray-400 hover:text-red-400 hover:bg-red-500/10'
+                  }`}
                   title="Delete Note"
                 >
-                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                  </svg>
+                  {confirmDeleteNoteId === selectedNote.id ? (
+                    <span className="text-sm font-bold px-2">Sure?</span>
+                  ) : (
+                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                  )}
                 </button>
               </div>
               <textarea
@@ -263,6 +313,20 @@ export default function NotesApp() {
           )}
         </motion.div>
       )}
+
+      {/* Toast Notification */}
+      <AnimatePresence>
+        {toastMessage && (
+          <motion.div
+            initial={{ opacity: 0, y: 50, x: '-50%' }}
+            animate={{ opacity: 1, y: 0, x: '-50%' }}
+            exit={{ opacity: 0, y: 50, x: '-50%' }}
+            className="absolute bottom-8 left-1/2 bg-green-500 text-white px-6 py-3 rounded-2xl shadow-[0_10px_40px_rgba(34,197,94,0.3)] border border-green-400 z-50 flex items-center gap-3 font-bold"
+          >
+            <span className="text-xl">✅</span> {toastMessage}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

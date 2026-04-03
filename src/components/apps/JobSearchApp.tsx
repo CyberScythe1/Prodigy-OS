@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuthStore } from '@/store/useAuthStore';
+import { useStatsStore } from '@/store/useStatsStore';
 
 interface JobResult {
   company: string;
@@ -55,8 +56,9 @@ export default function JobSearchApp() {
       }
 
       setResults(data.jobs || []);
+      useStatsStore.getState().incrementJobs();
       if (!data.jobs || data.jobs.length === 0) {
-        setError('No jobs found for this search. Try different keywords.');
+        setError(data.message || 'No jobs found for this search. Try different keywords.');
       }
     } catch (err: any) {
       console.error(err);

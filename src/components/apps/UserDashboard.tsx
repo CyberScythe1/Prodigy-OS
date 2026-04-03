@@ -4,10 +4,12 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useNotesStore } from '@/store/useNotesStore';
+import { useStatsStore } from '@/store/useStatsStore';
 
 export default function UserDashboard() {
   const { user } = useAuthStore();
   const { notes } = useNotesStore();
+  const { jobsScanned, videosSummarized } = useStatsStore();
 
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -57,9 +59,9 @@ export default function UserDashboard() {
             <h3 className="text-gray-400 font-medium">Jobs Scanned</h3>
             <span className="p-2 bg-blue-500/20 text-blue-400 rounded-lg">💼</span>
           </div>
-          <p className="text-3xl font-bold text-white">Tracked In Note</p>
+          <p className="text-3xl font-bold text-white">{jobsScanned}</p>
           <div className="mt-4 w-full bg-white/5 h-1.5 rounded-full overflow-hidden">
-            <div className="bg-blue-500 h-full w-1/3 rounded-full" />
+            <div className="bg-blue-500 h-full w-1/3 rounded-full" style={{ width: `${Math.min(jobsScanned * 5, 100)}%` }} />
           </div>
         </motion.div>
 
@@ -69,9 +71,9 @@ export default function UserDashboard() {
             <h3 className="text-gray-400 font-medium">Videos Summarized</h3>
             <span className="p-2 bg-green-500/20 text-green-400 rounded-lg">📹</span>
           </div>
-          <p className="text-3xl font-bold text-white">Tracked In Note</p>
+          <p className="text-3xl font-bold text-white">{videosSummarized}</p>
           <div className="mt-4 w-full bg-white/5 h-1.5 rounded-full overflow-hidden">
-            <div className="bg-green-500 h-full w-1/5 rounded-full" />
+            <div className="bg-green-500 h-full w-1/5 rounded-full" style={{ width: `${Math.min(videosSummarized * 10, 100)}%` }} />
           </div>
         </motion.div>
       </div>

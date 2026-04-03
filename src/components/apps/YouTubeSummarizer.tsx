@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useNotesStore } from '@/store/useNotesStore';
+import { useStatsStore } from '@/store/useStatsStore';
 
 export default function YouTubeSummarizer() {
   const [url, setUrl] = useState('');
@@ -15,6 +16,12 @@ export default function YouTubeSummarizer() {
   const { topics, addNote, fetchData } = useNotesStore();
   const [selectedTopic, setSelectedTopic] = useState<string>('');
   const [saving, setSaving] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(null), 3000);
+  };
 
   useEffect(() => {
     if (user && topics.length === 0) {
@@ -61,6 +68,7 @@ export default function YouTubeSummarizer() {
       }
 
       setResult(data);
+      useStatsStore.getState().incrementVideos();
     } catch (err: any) {
       console.error(err);
       setResult({ title: 'Error', summary: err.message, bullets: [] });
@@ -75,10 +83,10 @@ export default function YouTubeSummarizer() {
     try {
       const content = `${result.summary}\n\nKey Insights:\n${result.bullets.map((b: string) => `- ${b}`).join('\n')}`;
       await addNote(user.uid, selectedTopic, result.title, content);
-      alert('Saved to notes successfully!');
+      showToast('Saved to notes successfully!');
     } catch (e) {
       console.error(e);
-      alert('Failed to save to notes.');
+      showToast('Failed to save to notes.');
     } finally {
       setSaving(false);
     }
@@ -235,6 +243,20 @@ export default function YouTubeSummarizer() {
           </div>
         )}
       </div>
+
+      {/* Toast Notification */}
+      <AnimatePresence>
+        {toastMessage && (
+          <motion.div
+            initial={{ opacity: 0, y: 50, x: '-50%' }}
+            animate={{ opacity: 1, y: 0, x: '-50%' }}
+            exit={{ opacity: 0, y: 50, x: '-50%' }}
+            className="absolute bottom-8 left-1/2 bg-green-500 text-white px-6 py-3 rounded-2xl shadow-[0_10px_40px_rgba(34,197,94,0.3)] border border-green-400 z-50 flex items-center gap-3 font-bold"
+          >
+            <span className="text-xl">✅</span> {toastMessage}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 }

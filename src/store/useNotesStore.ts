@@ -58,11 +58,15 @@ export const useNotesStore = create<NotesState>((set, get) => ({
   },
 
   deleteTopic: async (topicId) => {
-    await notesApi.deleteTopic(topicId);
     set((state) => ({
       topics: state.topics.filter(t => t.id !== topicId),
       notes: state.notes.filter(n => n.topicId !== topicId) 
     }));
+    try {
+      await notesApi.deleteTopic(topicId);
+    } catch (e) {
+      console.error('Failed to delete topic', e);
+    }
   },
 
   addNote: async (userId: string, topicId: string, title: string, content: string = '') => {
@@ -90,8 +94,12 @@ export const useNotesStore = create<NotesState>((set, get) => ({
   },
 
   deleteNote: async (noteId: string) => {
-    await notesApi.deleteNote(noteId);
     set((state) => ({ notes: state.notes.filter(n => n.id !== noteId) }));
+    try {
+      await notesApi.deleteNote(noteId);
+    } catch (e) {
+      console.error('Failed to delete note', e);
+    }
   },
 
   clearData: () => set({ topics: [], notes: [] })
