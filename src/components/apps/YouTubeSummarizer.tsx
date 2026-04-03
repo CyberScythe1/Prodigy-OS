@@ -68,7 +68,7 @@ export default function YouTubeSummarizer() {
       }
 
       setResult(data);
-      useStatsStore.getState().incrementVideos();
+      if (user?.uid) useStatsStore.getState().incrementVideos(user.uid);
     } catch (err: any) {
       console.error(err);
       setResult({ title: 'Error', summary: err.message, bullets: [] });

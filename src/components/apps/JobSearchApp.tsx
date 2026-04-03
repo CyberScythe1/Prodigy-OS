@@ -56,7 +56,7 @@ export default function JobSearchApp() {
       }
 
       setResults(data.jobs || []);
-      useStatsStore.getState().incrementJobs();
+      if (user?.uid) useStatsStore.getState().incrementJobs(user.uid);
       if (!data.jobs || data.jobs.length === 0) {
         setError(data.message || 'No jobs found for this search. Try different keywords.');
       }

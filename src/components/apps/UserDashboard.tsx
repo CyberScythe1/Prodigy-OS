@@ -9,7 +9,13 @@ import { useStatsStore } from '@/store/useStatsStore';
 export default function UserDashboard() {
   const { user } = useAuthStore();
   const { notes } = useNotesStore();
-  const { jobsScanned, videosSummarized } = useStatsStore();
+  const { jobsScanned, videosSummarized, fetchStats } = useStatsStore();
+
+  React.useEffect(() => {
+    if (user?.uid) {
+      fetchStats(user.uid);
+    }
+  }, [user, fetchStats]);
 
   const containerVariants: Variants = {
     hidden: { opacity: 0 },
